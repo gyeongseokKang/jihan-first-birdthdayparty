@@ -130,7 +130,12 @@
   .profile dt{color:var(--muted)}
   .profile dd{color:var(--bear-dark);font-weight:700}
   .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px}
-  .chip{background:#fff;border:1.5px solid var(--line);padding:6px 14px;border-radius:999px;font-size:14px}
+  .chip{background:#fff;border:1.5px solid var(--line);padding:6px 12px 6px 14px;border-radius:999px;font-size:14px;transition:transform .15s,background .2s;box-shadow:0 3px 0 var(--line)}
+  .chip::after{content:"›";margin-left:6px;color:var(--bear)}
+  .chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line);background:var(--pink-soft)}
+  .chips-hint{font-size:13px;color:var(--muted);margin-top:12px}
+  .grid button.pop{animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(.85);opacity:.3}100%{transform:none;opacity:1}}
 
   /* ---------- CALENDAR ---------- */
   .when{background:var(--paper)}
@@ -345,12 +350,13 @@
       </dl>
     </div>
     <div class="chips">
-      <span class="chip">🧸 곰돌이</span>
-      <span class="chip">🎀 파리지앵</span>
-      <span class="chip">🎒 개화기 학생</span>
-      <span class="chip">🏯 꼬마 선비</span>
-      <span class="chip">📚 꼬마 신사</span>
+      <button class="chip" data-go="bear">🧸 곰돌이</button>
+      <button class="chip" data-go="paris">🎀 파리지앵</button>
+      <button class="chip" data-go="student">🎒 개화기 학생</button>
+      <button class="chip" data-go="hanbok">🌸 꼬마 선비</button>
+      <button class="chip" data-go="gentle">📚 꼬마 신사</button>
     </div>
+    <p class="chips-hint">눌러서 콘셉트별 사진을 구경해 보세요 👀</p>
   </section>
 
   <!-- WHEN -->
@@ -375,7 +381,7 @@
   </section>
 
   <!-- GALLERY -->
-  <section class="gallery reveal">
+  <section class="gallery reveal" id="gallery">
     <p class="eyebrow">Gallery</p>
     <h2>지한이의 여러 얼굴</h2>
     <div class="tabs" id="tabs" role="tablist"></div>
@@ -528,7 +534,7 @@
   ];
   const cats = [
     ['all','전체'],['bear','🧸 곰돌이'],['paris','🎀 파리지앵'],
-    ['student','🎒 학생'],['hanbok','🏯 선비'],['gentle','📚 신사'],
+    ['student','🎒 학생'],['hanbok','🌸 선비'],['gentle','📚 신사'],
   ];
   const file = (n, t) => `images/${String(n).padStart(2,'0')}${t ? '_t' : ''}.jpg`;
   const grid = $('#grid'), tabs = $('#tabs');
@@ -539,7 +545,7 @@
   let filter = 'all';
   cats.forEach(([k, label]) => {
     const b = document.createElement('button');
-    b.className = 'tab' + (k === 'all' ? ' on' : ''); b.textContent = label; b.setAttribute('role','tab');
+    b.className = 'tab' + (k === 'all' ? ' on' : ''); b.textContent = label; b.dataset.k = k; b.setAttribute('role','tab');
     b.onclick = () => {
       filter = k;
       tabs.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === b));
@@ -547,6 +553,18 @@
     };
     tabs.appendChild(b);
   });
+
+  document.querySelectorAll('.chip[data-go]').forEach(c => c.addEventListener('click', () => {
+    const tab = tabs.querySelector(`.tab[data-k="${c.dataset.go}"]`);
+    tab.click();
+    tab.scrollIntoView({ block: 'nearest', inline: 'center' });
+    $('#gallery').classList.add('in');
+    $('#gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    grid.querySelectorAll('button:not(.hide)').forEach((g, i) => {
+      g.classList.remove('pop'); void g.offsetWidth;
+      g.style.animationDelay = (i * 70) + 'ms'; g.classList.add('pop');
+    });
+  }));
 
   /* lightbox */
   const lb = $('#lb'), lbImg = $('#lbImg');
