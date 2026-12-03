@@ -123,9 +123,9 @@
   .about{background:var(--cream)}
   .profile{
     background:#fff;border-radius:28px;padding:24px 20px 22px;
-    box-shadow:0 10px 24px rgba(122,82,52,.08);display:flex;gap:16px;align-items:center;text-align:left;
+    box-shadow:0 10px 24px rgba(122,82,52,.08);display:flex;flex-direction:column;gap:18px;align-items:center;text-align:left;
   }
-  .profile .pic{width:100px;height:100px;flex:none;position:relative;perspective:400px;padding:0;border-radius:50%}
+  .profile .pic{width:120px;height:120px;flex:none;position:relative;perspective:400px;padding:0;border-radius:50%}
   .profile .pic img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 30%;border:4px solid var(--pink-soft);transition:transform .28s ease-in,border-color .3s}
   .profile .pic.flip img{transform:rotateY(90deg) scale(.9)}
   .profile .pic.glow img{border-color:var(--pink)}
@@ -137,9 +137,9 @@
   @keyframes spark{0%{opacity:0;transform:scale(.4)}35%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.8)}}
   .chip.on{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:0 3px 0 #E08F8F}
   .chip.on::after{color:#fff}
-  .profile dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}
+  .profile dl{display:grid;grid-template-columns:auto auto;gap:6px 16px;font-size:15px;justify-content:center}
   .profile dt{color:var(--muted)}
-  .profile dd{color:var(--bear-dark);font-weight:700}
+  .profile dd{color:var(--bear-dark);font-weight:700;word-break:keep-all}
   .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px}
   .chip{background:#fff;border:1.5px solid var(--line);padding:6px 12px 6px 14px;border-radius:999px;font-size:14px;transition:transform .15s,background .2s;box-shadow:0 3px 0 var(--line)}
   .chip::after{content:"›";margin-left:6px;color:var(--bear)}
@@ -355,7 +355,7 @@
         <dt>생일</dt><dd>2026. 01. 05</dd>
         <dt>특기</dt><dd>식사 🍚</dd>
         <dt>취미</dt><dd>간식먹기 🍪</dd>
-        <dt>최애</dt><dd>이모들 💕</dd>
+        <dt>최애</dt><dd>할미할비 + 임모들<br>+ 엄마표 치즈과자 💕</dd>
       </dl>
     </div>
     <div class="chips">
@@ -527,10 +527,10 @@
   /* ---------- gallery ---------- */
   const photos = [
     { n: 14, c: 'gentle',  cap: '비눗방울 잡을 거야!' },
-    { n: 9,  c: 'hanbok',  cap: '꼬마 선비 지한' },
+    { n: 9,  c: 'hanbok',  cap: '선비지한' },
     { n: 3,  c: 'bear',    cap: '곰돌이 친구들과' },
-    { n: 6,  c: 'student', cap: '개화기 학생 지한' },
-    { n: 1,  c: 'paris',   cap: '파리지앵 지한' },
+    { n: 6,  c: 'student', cap: '학생지한' },
+    { n: 1,  c: 'paris',   cap: '샤넬지한' },
     { n: 12, c: 'gentle',  cap: '책을 좋아하는 꼬마 신사' },
     { n: 8,  c: 'student', cap: '안녕하세요~' },
     { n: 11, c: 'hanbok',  cap: '차 한 잔 하실래요?' },
