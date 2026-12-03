@@ -587,7 +587,7 @@
     const btn = $('#music'), hint = $('#musicHint');
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) { btn.remove(); hint.remove(); return; }
-    let ctx, master, wet, playing = false, userOff = false, timer = null, nextAt = 0, loopIdx = 0;
+    let ctx, master, wet, playing = false, userOff = false, timer = null, nextAt = 0;
     try { userOff = localStorage.getItem('jihan-bgm') === 'off'; } catch {}
 
     const BPM = 96, B = 60 / BPM;
@@ -603,58 +603,53 @@
     const CH = { C:['C3','E4','G4'], G:['G3','D4','B4'], F:['F3','C4','A4'] };
     const BARS = ['C','G','G','C','C','F','C','C'];
 
+    // every play session gets its own bus; stopping cuts the bus so
+    // notes already queued ahead can never resurface and overlap later
+    let bus = null;
     const ding = (t, midi, vol, len = 1.6) => {
       const f = hz(midi);
-      [[1, 1], [2.01, .28], [3.98, .09]].forEach(([m, a]) => {
+      [[1, 1], [2.01, .25]].forEach(([m, a]) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'sine'; o.frequency.value = f * m;
         g.gain.setValueAtTime(0, t);
         g.gain.linearRampToValueAtTime(vol * a, t + .008);
         g.gain.exponentialRampToValueAtTime(.0001, t + len / m);
-        o.connect(g); g.connect(master); g.connect(wet);
+        o.connect(g); g.connect(bus);
         o.start(t); o.stop(t + len / m + .05);
       });
     };
 
-    // one verse = 25 beats; verse 2 adds an octave sparkle
-    const scheduleVerse = (t0, sparkle) => {
+    // one verse = 25 beats, played as a single clean melody line
+    const scheduleVerse = t0 => {
       let t = t0;
-      MEL.forEach(([n, d]) => {
-        ding(t, N[n], .32);
-        if (sparkle) ding(t + .012, N[n] + 12, .1, 1.1);
-        t += d * B;
-      });
+      MEL.forEach(([n, d]) => { ding(t, N[n], .32); t += d * B; });
       BARS.forEach((c, i) => {
         const bt = t0 + (1 + i * 3) * B, [r, th, fi] = CH[c];
-        ding(bt, N[r], .2, 2.2);
-        const up = i === 6 ? CH.G : CH[c];       // bar 7: C → G7 feel
-        ding(bt + B, N[th], .07, 1);
-        ding(bt + 2 * B, N[i === 6 ? up[1] : fi], .07, 1);
+        ding(bt, N[r], .18, 2);
+        ding(bt + B, N[th], .06, .9);
+        ding(bt + 2 * B, N[i === 6 ? CH.G[1] : fi], .06, .9);   // bar 7 leans to G
       });
       return t0 + 25 * B;
     };
 
     const pump = () => {
       if (!playing) return;
-      while (nextAt < ctx.currentTime + 4) {
-        nextAt = scheduleVerse(nextAt, loopIdx % 2 === 1) + (loopIdx % 2 === 1 ? 4 * B : 1 * B);
-        loopIdx++;
-      }
+      while (nextAt < ctx.currentTime + 3) nextAt = scheduleVerse(nextAt) + 3 * B;  // short breath between loops
     };
 
     const init = () => {
       ctx = new AC();
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-      master = ctx.createGain(); master.gain.value = 0;
+      master = ctx.createGain(); master.gain.value = .55;
       const comp = ctx.createDynamicsCompressor();
       master.connect(comp); comp.connect(ctx.destination);
-      // soft room reverb
-      const conv = ctx.createConvolver(), len = ctx.sampleRate * 2.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      // light room reverb
+      const conv = ctx.createConvolver(), len = ctx.sampleRate * 1.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let ch = 0; ch < 2; ch++) {
         const d = ir.getChannelData(ch);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
       }
-      conv.buffer = ir; wet = ctx.createGain(); wet.gain.value = .22;
+      conv.buffer = ir; wet = ctx.createGain(); wet.gain.value = .1;
       wet.connect(conv); conv.connect(master);
     };
 
@@ -664,20 +659,27 @@
       btn.setAttribute('aria-label', playing ? '배경음악 끄기' : '배경음악 켜기');
     };
     const play = () => {
+      if (playing) return;                 // never start a second copy
       if (!ctx) init();
       ctx.resume();
       playing = true;
-      master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setTargetAtTime(.55, ctx.currentTime, .4);
-      if (nextAt < ctx.currentTime) { nextAt = ctx.currentTime + .15; loopIdx = 0; }
-      pump(); clearInterval(timer); timer = setInterval(pump, 500);
+      bus = ctx.createGain();
+      bus.gain.setValueAtTime(0, ctx.currentTime);
+      bus.gain.setTargetAtTime(1, ctx.currentTime, .3);
+      bus.connect(master); bus.connect(wet);
+      nextAt = ctx.currentTime + .15;      // always start fresh from the top
+      pump(); clearInterval(timer); timer = setInterval(pump, 400);
       hint.classList.add('gone'); setUI();
     };
     const stop = () => {
+      if (!playing) return;
       playing = false; clearInterval(timer); setUI();
-      if (!ctx) return;
-      master.gain.setTargetAtTime(0, ctx.currentTime, .15);
-      setTimeout(() => { if (!playing) { ctx.suspend(); nextAt = 0; } }, 600);
+      const old = bus; bus = null;
+      old.gain.setTargetAtTime(0, ctx.currentTime, .08);
+      setTimeout(() => {
+        old.disconnect();                  // drop everything that was queued
+        if (!playing) ctx.suspend();
+      }, 400);
     };
 
     btn.addEventListener('click', e => {
