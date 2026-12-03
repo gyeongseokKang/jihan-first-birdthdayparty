@@ -125,7 +125,18 @@
     background:#fff;border-radius:28px;padding:24px 20px 22px;
     box-shadow:0 10px 24px rgba(122,82,52,.08);display:flex;gap:16px;align-items:center;text-align:left;
   }
-  .profile img{width:88px;height:88px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:4px solid var(--pink-soft);flex:none}
+  .profile .pic{width:100px;height:100px;flex:none;position:relative;perspective:400px;padding:0;border-radius:50%}
+  .profile .pic img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 30%;border:4px solid var(--pink-soft);transition:transform .28s ease-in,border-color .3s}
+  .profile .pic.flip img{transform:rotateY(90deg) scale(.9)}
+  .profile .pic.glow img{border-color:var(--pink)}
+  .profile .pic .spark{position:absolute;font-size:18px;pointer-events:none;opacity:0}
+  .profile .pic.burst .spark{animation:spark .8s ease-out forwards}
+  .profile .pic .spark:nth-of-type(1){top:-6px;left:-4px;--sx:-14px;--sy:-14px}
+  .profile .pic .spark:nth-of-type(2){top:-8px;right:-6px;--sx:14px;--sy:-16px;animation-delay:.06s}
+  .profile .pic .spark:nth-of-type(3){bottom:-4px;right:-8px;--sx:16px;--sy:12px;animation-delay:.12s}
+  @keyframes spark{0%{opacity:0;transform:scale(.4)}35%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.8)}}
+  .chip.on{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:0 3px 0 #E08F8F}
+  .chip.on::after{color:#fff}
   .profile dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}
   .profile dt{color:var(--muted)}
   .profile dd{color:var(--bear-dark);font-weight:700}
@@ -134,8 +145,6 @@
   .chip::after{content:"›";margin-left:6px;color:var(--bear)}
   .chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line);background:var(--pink-soft)}
   .chips-hint{font-size:13px;color:var(--muted);margin-top:12px}
-  .grid button.pop{animation:pop .5s ease}
-  @keyframes pop{0%{transform:scale(.85);opacity:.3}100%{transform:none;opacity:1}}
 
   /* ---------- CALENDAR ---------- */
   .when{background:var(--paper)}
@@ -340,7 +349,7 @@
     <p class="eyebrow">About me</p>
     <h2>안녕하세요, 지한이에요!</h2>
     <div class="profile">
-      <img src="images/14_t.jpg" alt="왕관을 쓴 지한이">
+      <button class="pic" id="pic" aria-label="사진 크게 보기"><img src="images/14_t.jpg" alt="왕관을 쓴 지한이"><span class="spark">✨</span><span class="spark">💖</span><span class="spark">⭐</span></button>
       <dl>
         <dt>이름</dt><dd>강지한</dd>
         <dt>생일</dt><dd>2026. 01. 05</dd>
@@ -356,7 +365,7 @@
       <button class="chip" data-go="hanbok">🌸 꼬마 선비</button>
       <button class="chip" data-go="gentle">📚 꼬마 신사</button>
     </div>
-    <p class="chips-hint">눌러서 콘셉트별 사진을 구경해 보세요 👀</p>
+    <p class="chips-hint">눌러서 지한이의 다른 모습을 구경해 보세요 👀</p>
   </section>
 
   <!-- WHEN -->
@@ -554,17 +563,32 @@
     tabs.appendChild(b);
   });
 
+  // concept chips swap the profile photo (tap again to see the next one)
+  const pic = $('#pic'), picImg = pic.querySelector('img');
+  let picIdx = photos.findIndex(p => p.n === 14);
+  const seen = {};
+  const swapPic = idx => {
+    const p = photos[idx], next = new Image();
+    next.src = file(p.n, true);
+    pic.classList.add('flip');
+    setTimeout(() => {
+      const done = () => {
+        picImg.src = next.src; picImg.alt = p.cap; picIdx = idx;
+        pic.classList.remove('flip', 'burst'); void pic.offsetWidth;
+        pic.classList.add('burst', 'glow');
+        clearTimeout(swapPic.t); swapPic.t = setTimeout(() => pic.classList.remove('glow'), 900);
+      };
+      next.complete ? done() : (next.onload = next.onerror = done);
+    }, 280);
+  };
   document.querySelectorAll('.chip[data-go]').forEach(c => c.addEventListener('click', () => {
-    const tab = tabs.querySelector(`.tab[data-k="${c.dataset.go}"]`);
-    tab.click();
-    tab.scrollIntoView({ block: 'nearest', inline: 'center' });
-    $('#gallery').classList.add('in');
-    $('#gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    grid.querySelectorAll('button:not(.hide)').forEach((g, i) => {
-      g.classList.remove('pop'); void g.offsetWidth;
-      g.style.animationDelay = (i * 70) + 'ms'; g.classList.add('pop');
-    });
+    const k = c.dataset.go, list = photos.map((p, i) => i).filter(i => photos[i].c === k);
+    seen[k] = (seen[k] ?? -1) + 1;
+    document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c));
+    swapPic(list[seen[k] % list.length]);
+    toast(photos[list[seen[k] % list.length]].cap);
   }));
+  pic.addEventListener('click', () => { filter = 'all'; tabs.querySelector('.tab[data-k="all"]').click(); open(picIdx); });
 
   /* lightbox */
   const lb = $('#lb'), lbImg = $('#lbImg');
