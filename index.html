@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>강지한 첫 생일에 초대합니다</title>
+<title>강지한 돌잔치에 초대합니다</title>
 <meta name="description" content="2026년 12월 26일(토) 오전 11시 30분 · 대전 베스타 — 지한이의 첫 생일잔치에 초대합니다.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="지한이의 첫 생일에 초대합니다 🎂">
+<meta property="og:title" content="지한이의 돌잔치에 초대합니다 🎂">
 <meta property="og:description" content="12월 26일(토) 오전 11:30 · 대전 베스타">
 <meta property="og:image" content="https://gyeongseokkang.github.io/jihan-first-birdthdayparty/images/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -469,7 +469,7 @@
   $('#copyAddr').onclick = () => copy('대전 서구 만년로 70 베스타', '주소가 복사되었어요 📋');
   $('#copyLink').onclick = () => copy(location.href.split('#')[0], '링크가 복사되었어요 🔗');
   $('#shareBtn').onclick = async () => {
-    const data = { title: '지한이의 첫 생일에 초대합니다 🎂', text: '12월 26일(토) 오전 11:30 · 대전 베스타', url: location.href.split('#')[0] };
+    const data = { title: '지한이의 돌잔치에 초대합니다 🎂', text: '12월 26일(토) 오전 11:30 · 대전 베스타', url: location.href.split('#')[0] };
     if (navigator.share) { try { await navigator.share(data); } catch {} }
     else copy(data.url, '링크가 복사되었어요 🔗');
   };
@@ -496,7 +496,7 @@
     if (diff <= 0) {
       $('#dday').style.display = 'none';
       txt.innerHTML = Date.now() - target < 1000*60*60*6
-        ? '<b>오늘이 바로 그날!</b> 지한이의 첫 생일이에요 🎉'
+        ? '<b>오늘은 지한이 돌잔치 날!</b> 🎉'
         : '함께해 주셔서 감사합니다 💛';
       return;
     }
@@ -504,7 +504,7 @@
           m = Math.floor(diff / 6e4) % 60, s = Math.floor(diff / 1e3) % 60;
     $('#dd').textContent = d; $('#dh').textContent = pad(h);
     $('#dm').textContent = pad(m); $('#ds').textContent = pad(s);
-    txt.innerHTML = `지한이의 첫 생일이 <b>${d}일</b> 남았어요!`;
+    txt.innerHTML = `지한이 돌잔치까지 <b>${d}일</b> 남았어요!<br><small style="color:var(--muted)">(진짜 생일은 1월 5일이에요 🎂)</small>`;
   };
   tick(); setInterval(tick, 1000);
 
